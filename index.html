@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flashcards italien</title>
-<meta name="claude:search" content="Application de flashcards pour apprendre l'italien : environ 500 mots courants et les bases de grammaire (pronoms, articles, conjugaison, questions, prépositions), classés par thèmes. Un mémo donne les terminaisons des verbes en -are, -ere, -ire et leurs exceptions. À la fin de chaque session, un tableau récapitulatif montre les mots sus du premier coup et ceux à retravailler. On retourne chaque carte, on indique si on savait la réponse, et la progression par thème est retenue. Design sobre, blanc et anthracite avec un rouge discret ; ressemble à Anki ou Quizlet.">
+<meta name="claude:search" content="Application de flashcards pour apprendre l'italien : environ 500 mots courants et les bases de grammaire (pronoms, articles, conjugaison, questions, prépositions), classés par thèmes. Un mémo donne les terminaisons des verbes en -are, -ere, -ire et leurs exceptions ; chaque carte de verbe porte son temps et la mention régulier ou exception. À la fin de chaque session, un tableau récapitulatif montre les mots sus du premier coup et ceux à retravailler. On retourne chaque carte, on indique si on savait la réponse, et la progression par thème est retenue. Design sobre, blanc et anthracite avec un rouge discret ; ressemble à Anki ou Quizlet.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -115,6 +115,17 @@ th.n{text-align:right}
 .memo .ends th,.memo .ends td{padding:8px 6px}
 .memo .irr td{white-space:nowrap}
 .parts{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 16px;font-size:15px}
+.tags{position:absolute;top:15px;right:18px;display:flex;gap:6px}
+.rt{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;font-weight:400}
+.t-pres{--c:light-dark(#1f5f8b,#7fb8de)}.t-impf{--c:light-dark(#7a5a12,#d9b45f)}.t-fut{--c:light-dark(#6a4590,#bd9be0)}.t-part{--c:light-dark(#2f6b4f,#6fbf94)}
+.tag[class*=" t-"]{background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c);font-weight:600}
+.tag.exc{background:var(--acc);color:var(--bg);font-weight:600}
+.back .tag.no{background:var(--card)}
+.secs{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.secs button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px}
+.secs button small{color:var(--mute);font-size:13px}
+.secs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.secs button[aria-pressed=true] small{color:inherit}
 .keys{margin-top:26px;font-size:13px;color:var(--mute);text-align:center}
 kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
 [hidden]{display:none!important}
@@ -140,6 +151,8 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
     <div class="in" id="themes"></div>
   </details>
 
+  <div class="secs" id="secs" role="group" aria-label="Partie du thème" hidden></div>
+
   <div class="status">
     <span id="count"></span>
     <div class="prog" aria-hidden="true"><i id="bar"></i></div>
@@ -149,12 +162,12 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
     <div class="stage">
       <button class="card" id="card" aria-label="Retourner la carte">
         <div class="face front">
-          <span class="lang" id="l1"></span>
+          <span class="lang" id="l1"></span><span class="tags" id="g1"></span>
           <span class="word" id="w1"></span>
           <span class="hint">Touchez pour retourner</span>
         </div>
         <div class="face back">
-          <span class="lang" id="l2"></span>
+          <span class="lang" id="l2"></span><span class="tags" id="g2"></span>
           <span class="word" id="w2"></span>
           <span class="ex" id="ex"></span>
         </div>
@@ -748,6 +761,41 @@ const PARTS = [
  DATA.push(...extra);
 }
 
+// Étiquettes : temps (t), exception ou régulier (x), section du thème (s)
+const TAGS = new Map();
+{
+ const P="Présent",I="Imparfait",F="Futur",A="Participe passé",C="Passé composé";
+ const rx = x => x ? "Exceptions" : "Réguliers";
+ const rules = {
+  "essere":(c,i)=>i<12?{t:P,x:true,s:i<6?"Être":"Avoir"}:{s:"Phrases"},
+  "conj":(c,i)=>({t:P,x:i>6,s:rx(i>6)}),
+  "passe":(c,i)=>{const x=[2,3,4,5,8].includes(i);return {t:C,x,s:rx(x)};},
+  "irr-pres":c=>({t:P,x:true,s:"Verbes en "+c[2].match(/-(are|ere|ire)/)[0]}),
+  "irr-part":()=>({t:A,x:true,s:A}),
+  "irr-fut":(c,i)=>{const t=i<5?I:F;return {t,x:true,s:t};},
+  "irr-orth":c=>{const t=/erò$/.test(c[0])?F:P;return {t,x:true,s:t};}
+ };
+ const reg = (c,i)=>{const t=i<6?P:i<12?I:i<18?F:i<19?A:P;return {t,x:false,s:i>18?"Présent en -isc-":t};};
+ for(const t of DATA){
+  const f = rules[t.id] || (t.id.startsWith("g-") && reg);
+  if(f) t.cards.forEach((c,i)=>TAGS.set(c,f(c,i)));
+  if(t.id.startsWith("irr-")) t.g = "x";
+ }
+}
+const TCOL = {"Présent":"pres","Imparfait":"impf","Futur":"fut","Participe passé":"part","Passé composé":"part"};
+const tagHTML = c => { const g = TAGS.get(c); return g && g.t ? `<span class="tag t-${TCOL[g.t]}">${g.t}</span><span class="tag ${g.x?"exc":"no"}">${g.x?"Exception":"Régulier"}</span>` : ""; };
+const secOf = c => (TAGS.get(c)||{}).s || "";
+const secsIn = t => [...new Set(t.cards.map(secOf))].filter(Boolean);
+let section = "";
+function renderSecs(){
+ const l = secsIn(theme), show = l.length>1;
+ $("secs").hidden = !show;
+ $("secs").innerHTML = show ? ["",...l].map(x=>{
+  const cs = theme.cards.map((c,i)=>[c,i]).filter(([c])=>!x||secOf(c)===x);
+  const k = cs.filter(([c,i])=>store.known[cid(theme.id,i)]).length;
+  return `<button data-s="${x}" aria-pressed="${x===section}">${x||"Tout"} <small>${k}/${cs.length}</small></button>`;}).join("") : "";
+}
+
 function renderMemo(){
  const split = ([stem,ends]) => ends.split(" ").map(e=>`<td>${stem}<b>${e}</b></td>`);
  const tbl = (head,rows,cls="") => `<div class="tbl"><table class="${cls}"><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
@@ -784,7 +832,7 @@ const shuffle = a => { for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.ran
 
 function knownIn(t){ return t.cards.filter((c,i)=>store.known[cid(t.id,i)]).length; }
 
-const GROUPS = {b:"Les bases pour parler", c:"Verbes : terminaisons et exceptions", v:"Vocabulaire par thème"};
+const GROUPS = {b:"Les bases pour parler", c:"Verbes réguliers : les terminaisons", x:"Verbes : les exceptions", v:"Vocabulaire par thème"};
 function renderThemes(){
   const btn = t => { const k = knownIn(t), n = t.cards.length;
     return `<button data-t="${t.id}" aria-pressed="${t===theme}"><b>${esc(t.name)}</b><small>${k} / ${n} sus</small><span class="bar"><i style="width:${k/n*100}%"></i></span></button>`; };
@@ -792,15 +840,19 @@ function renderThemes(){
     `<h2>${label}</h2><div class="grid">${DATA.filter(t=>t.g===g).map(btn).join("")}</div>`).join("");
   $("curG").textContent = GROUPS[theme.g];
   $("curT").textContent = `${theme.name} · ${knownIn(theme)} / ${theme.cards.length} sus`;
+  renderSecs();
   let K=0,N=0; DATA.forEach(t=>{K+=knownIn(t);N+=t.cards.length;});
   $("total").innerHTML = `<b>${K}</b> cartes sues sur ${N}`;
 }
 
 function start(only){
   // Unknown cards first, then known ones, each shuffled
-  const idx = Array.isArray(only) ? only.slice() : theme.cards.map((c,i)=>i);
+  const idx = Array.isArray(only) ? only.slice() : theme.cards.map((c,i)=>i).filter(i=>!section||secOf(theme.cards[i])===section);
   const unk = shuffle(idx.filter(i=>!store.known[cid(theme.id,i)]));
   const kn = shuffle(idx.filter(i=>store.known[cid(theme.id,i)]));
+  // Les temps restent groupés : une section après l'autre
+  const order = secsIn(theme), bySec = (a,b)=>order.indexOf(secOf(theme.cards[a]))-order.indexOf(secOf(theme.cards[b]));
+  unk.sort(bySec); kn.sort(bySec);
   queue = unk.concat(kn); total = queue.length; right = 0;
   log = new Map(); t0 = Date.now();
   $("play").hidden = false; $("done").hidden = true;
@@ -816,6 +868,7 @@ function show(){
   $("l2").textContent = it ? "Français" : "Italien";
   $("w1").textContent = it ? c[0] : c[1];
   $("w2").textContent = it ? c[1] : c[0];
+  $("g1").innerHTML = $("g2").innerHTML = tagHTML(c);
   $("ex").innerHTML = c[2] ? `<em>${esc(c[2])}</em>` : "";
   $("no").disabled = $("yes").disabled = true;
   const doneN = total - queue.length;
@@ -864,10 +917,10 @@ function finish(){
   rows.sort((a,b)=>(a.ok-b.ok)||(b.miss-a.miss)||a.c[0].localeCompare(b.c[0],"it"));
   $("dRows").innerHTML = rows.map(r=>{
     const tag = !r.ok ? `<span class="tag no">Pas encore su</span>` : r.miss ? `<span class="tag ko">Su après ${r.miss+1} essais</span>` : `<span class="tag ok">Du premier coup</span>`;
-    return `<tr><td class="it" data-l="Italien">${esc(r.c[0])}</td><td data-l="Français">${esc(r.c[1])}</td><td data-l="Résultat">${tag}</td><td class="n" data-l="Ratés">${r.miss}</td></tr>`;
+    return `<tr><td class="it" data-l="Italien">${esc(r.c[0])}${tagHTML(r.c)?`<span class="rt">${tagHTML(r.c)}</span>`:""}</td><td data-l="Français">${esc(r.c[1])}</td><td data-l="Résultat">${tag}</td><td class="n" data-l="Ratés">${r.miss}</td></tr>`;
   }).join("") || `<tr><td colspan="4">Aucune carte vue dans cette session.</td></tr>`;
   $("retry").hidden = !missed.length;
-  $("retry").textContent = `Retravailler les ${missed.length} mot${missed.length>1?"s":""} raté${missed.length>1?"s":""}`;
+  $("retry").textContent = `Retravailler ${missed.length>1?"les "+missed.length:"le"} mot${missed.length>1?"s":""} raté${missed.length>1?"s":""}`;
   retryList = missed.map(r=>r.i);
 }
 let retryList = [];
@@ -895,10 +948,14 @@ function setDir(d){
 $("themes").addEventListener("click", e=>{
   const b = e.target.closest("button[data-t]"); if(!b) return;
   theme = DATA.find(t=>t.id===b.dataset.t); store.theme = theme.id; save();
-  $("pick").open = false; renderThemes(); start();
+  section = ""; $("pick").open = false; renderThemes(); start();
   $("card").focus({preventScroll:true});
 });
 $("card").addEventListener("click", flip);
+$("secs").addEventListener("click", e=>{
+  const b = e.target.closest("button[data-s]"); if(!b) return;
+  section = b.dataset.s; renderSecs(); start(); $("card").focus({preventScroll:true});
+});
 $("yes").addEventListener("click", ()=>answer(true));
 $("no").addEventListener("click", ()=>answer(false));
 $("say").addEventListener("click", speak);
@@ -914,7 +971,7 @@ $("other").addEventListener("click", ()=>{ $("pick").open = true; $("pick").scro
 $("d-it").addEventListener("click", ()=>setDir("it"));
 $("d-fr").addEventListener("click", ()=>setDir("fr"));
 document.addEventListener("keydown", e=>{
-  if(e.target.closest("input,textarea,summary,#themes button")) return;
+  if(e.target.closest("input,textarea,summary,#themes button,#secs button")) return;
   if(e.key===" "){ e.preventDefault(); flip(); }
   else if(e.key==="ArrowRight") answer(true);
   else if(e.key==="ArrowLeft") answer(false);
