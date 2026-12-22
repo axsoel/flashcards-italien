@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flashcards italien</title>
+<meta name="claude:search" content="Application de flashcards pour apprendre l'italien : environ 500 mots courants et les bases de grammaire (pronoms, articles, conjugaison, questions, prépositions), classés par thèmes. Un mémo donne les terminaisons des verbes en -are, -ere, -ire et leurs exceptions. À la fin de chaque session, un tableau récapitulatif montre les mots sus du premier coup et ceux à retravailler. On retourne chaque carte, on indique si on savait la réponse, et la progression par thème est retenue. Design sobre, blanc et anthracite avec un rouge discret ; ressemble à Anki ou Quizlet.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Italien">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131416" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#131416);--ink:light-dark(#1b1d21,#eceae6);--mute:light-dark(#6b6f76,#9a9ea5);
+--line:light-dark(#e4e4e2,#2a2c30);--soft:light-dark(#f4f4f2,#1c1e21);--card:light-dark(#ffffff,#1c1e21);
+--acc:light-dark(#b3261e,#e36a5f);--ok:light-dark(#2f6b4f,#6fbf94);--shadow:light-dark(rgba(20,20,25,.08),rgba(0,0,0,.4))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding:clamp(16px,4vw,36px) max(16px,4vw)}
+header{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:400 clamp(34px,6vw,50px)/1.05 "Instrument Serif",Georgia,serif;margin:0}
+.flag{display:inline-flex;height:6px;width:54px;border-radius:3px;overflow:hidden;margin-top:12px}
+.flag i{flex:1}.flag i:nth-child(1){background:#2f6b4f}.flag i:nth-child(2){background:var(--line)}.flag i:nth-child(3){background:var(--acc)}
+.dir{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px}
+.dir button{border:0;background:none;padding:8px 14px;border-radius:999px;min-height:40px;font-size:14px;color:var(--mute)}
+.dir button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pick{margin-top:22px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.pick summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:56px}
+.pick summary::-webkit-details-marker{display:none}
+.pick summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:16px}
+.pick summary .t{flex:1;display:grid}
+.pick summary .t small{font-size:13px;color:var(--mute)}
+.pick summary .t b{font-weight:600;font-size:17px}
+.pick summary .chg{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.pick summary .chg::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-3px)}
+.pick[open] summary .chg::after{transform:rotate(-135deg) translateY(-1px)}
+.pick .in{padding:4px 16px 18px;border-top:1px solid var(--line)}
+.pick h2{font-size:14px;font-weight:600;color:var(--mute);margin:16px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.grid button{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;min-height:44px;text-align:left;display:grid;gap:4px}
+.grid button:hover{border-color:var(--mute)}
+.grid button b{font-weight:600;font-size:15px;line-height:1.25}
+.grid button small{font-size:13px;color:var(--mute)}
+.bar{height:3px;background:var(--soft);border-radius:2px;width:100%;display:block}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:2px}
+.grid button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.total{font-size:14px;color:var(--mute);margin-top:6px}
+.total b{color:var(--ink);font-weight:600}
+.status{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 0 10px;font-size:14px;color:var(--mute)}
+.prog{flex:1;height:4px;background:var(--soft);border-radius:2px;overflow:hidden;max-width:260px}
+.prog i{display:block;height:100%;background:var(--ink);transition:width .3s}
+.stage{perspective:1400px}
+.card{position:relative;width:100%;height:clamp(260px,46vh,380px);border:0;padding:0;background:none;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.card.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:1px solid var(--line);border-radius:22px;background:var(--card);box-shadow:0 18px 40px -18px var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center}
+.back{transform:rotateY(180deg);background:var(--soft)}
+.lang{position:absolute;top:18px;left:22px;font-size:13px;color:var(--mute)}
+.word{font:400 clamp(38px,8vw,64px)/1.05 "Instrument Serif",Georgia,serif;overflow-wrap:anywhere}
+.ex{margin-top:16px;font-size:16px;color:var(--mute);max-width:46ch}
+.ex em{color:var(--ink);font-style:normal}
+.hint{position:absolute;bottom:16px;font-size:13px;color:var(--mute)}
+.say{position:absolute;top:10px;right:12px;border:0;background:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--mute)}
+.say:hover{background:var(--soft);color:var(--ink)}
+.say svg{width:22px;height:22px}
+.actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:18px}
+.actions button{min-height:54px;border-radius:14px;font-weight:600;font-size:16px;border:1px solid var(--line);background:var(--card)}
+.actions .no{color:var(--acc)}
+.actions .yes{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.actions button:disabled{opacity:.35;cursor:default}
+.tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.tools button{border:0;background:none;color:var(--mute);font-size:14px;padding:10px 12px;min-height:44px;border-radius:10px}
+.tools button:hover{background:var(--soft);color:var(--ink)}
+.done{border:1px solid var(--line);border-radius:22px;padding:clamp(20px,4vw,32px);background:var(--card)}
+.done h2{font:400 clamp(32px,6vw,46px)/1.05 "Instrument Serif",Georgia,serif;margin:0}
+.done .sub{margin:6px 0 0;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px;margin:22px 0}
+.stats div{background:var(--soft);border-radius:14px;padding:12px 14px;display:grid}
+.stats b{font:400 34px/1.1 "Instrument Serif",Georgia,serif}
+.stats span{font-size:13px;color:var(--mute)}
+.stats .good b{color:var(--ok)}.stats .bad b{color:var(--acc)}
+.split{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--soft);margin-bottom:22px}
+.split i{display:block;height:100%}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;font-weight:600;color:var(--mute);padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.it{font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+th.n{text-align:right}
+.tag{display:inline-block;font-size:13px;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.tag.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.tag.ko{background:color-mix(in srgb,var(--acc) 13%,transparent);color:var(--acc)}
+.tag.no{background:var(--soft);color:var(--mute)}
+.dbtn{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.dbtn button{min-height:48px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.dbtn button.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td.n{text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute);font-weight:400;font-size:13px}}
+.memo .in h2{font:400 28px/1.1 "Instrument Serif",Georgia,serif;color:var(--ink);margin:22px 0 4px}
+.memo h3{font-size:15px;font-weight:600;margin:20px 0 4px}
+.memo p{margin:12px 0;font-size:15px}
+.memo td b,.memo p b,.memo li b{color:var(--acc);font-weight:600}
+.memo th small,.memo li small{color:var(--mute);font-weight:400;font-size:13px}
+.memo tbody th{color:var(--ink);white-space:nowrap}
+.memo th small{display:block}
+.memo .ends th,.memo .ends td{padding:8px 6px}
+.memo .irr td{white-space:nowrap}
+.parts{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 16px;font-size:15px}
+.keys{margin-top:26px;font-size:13px;color:var(--mute);text-align:center}
+kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.card,.prog i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Flashcards italien</h1>
+      <div class="flag" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="total" id="total"></div>
+    </div>
+    <div class="dir" role="group" aria-label="Sens des cartes">
+      <button id="d-it" aria-pressed="true">Italien → Français</button>
+      <button id="d-fr" aria-pressed="false">Français → Italien</button>
+    </div>
+  </header>
+
+  <details class="pick" id="pick">
+    <summary><span class="t"><small id="curG"></small><b id="curT"></b></span><span class="chg">Changer de thème</span></summary>
+    <div class="in" id="themes"></div>
+  </details>
+
+  <div class="status">
+    <span id="count"></span>
+    <div class="prog" aria-hidden="true"><i id="bar"></i></div>
+  </div>
+
+  <div id="play">
+    <div class="stage">
+      <button class="card" id="card" aria-label="Retourner la carte">
+        <div class="face front">
+          <span class="lang" id="l1"></span>
+          <span class="word" id="w1"></span>
+          <span class="hint">Touchez pour retourner</span>
+        </div>
+        <div class="face back">
+          <span class="lang" id="l2"></span>
+          <span class="word" id="w2"></span>
+          <span class="ex" id="ex"></span>
+        </div>
+      </button>
+    </div>
+    <div class="actions">
+      <button class="no" id="no" disabled>À revoir</button>
+      <button class="yes" id="yes" disabled>Je savais</button>
+    </div>
+    <div class="tools">
+      <button id="say">Écouter</button>
+      <button id="shuffle">Mélanger</button>
+      <button id="stop">Terminer et voir le récap</button>
+      <button id="reset">Remettre le thème à zéro</button>
+    </div>
+  </div>
+
+  <section class="done" id="done" hidden aria-live="polite">
+    <h2 id="dTitle"></h2>
+    <p class="sub" id="dSub"></p>
+    <div class="stats" id="dStats"></div>
+    <div class="split" id="dSplit" aria-hidden="true"></div>
+    <div class="tbl"><table class="stack">
+      <thead><tr><th>Italien</th><th>Français</th><th>Résultat</th><th class="n">Ratés</th></tr></thead>
+      <tbody id="dRows"></tbody>
+    </table></div>
+    <div class="dbtn">
+      <button class="main" id="retry">Retravailler les mots ratés</button>
+      <button id="again">Recommencer le thème</button>
+      <button id="other">Choisir un autre thème</button>
+    </div>
+  </section>
+
+  <details class="pick memo" id="memo">
+    <summary><span class="t"><small>Pour réviser d'un coup d'œil</small><b>Mémo des verbes</b></span><span class="chg">Voir les tableaux</span></summary>
+    <div class="in"><h2>Les terminaisons régulières</h2><div id="memoIn"></div></div>
+  </details>
+
+  <p class="keys"><kbd>Espace</kbd> retourner · <kbd>←</kbd> à revoir · <kbd>→</kbd> je savais · <kbd>P</kbd> écouter</p>
+</div>
+
+<script>
+{
+const DATA = [
+ // ---------- BASES ----------
+ {id:"survie",g:"b",name:"Phrases de survie",cards:[
+  ["Parla francese?","Vous parlez français ?"],
+  ["Non capisco","Je ne comprends pas"],
+  ["Come si dice … in italiano?","Comment dit-on … en italien ?","Come si dice « merci » in italiano?"],
+  ["Che cosa vuol dire?","Qu'est-ce que ça veut dire ?"],
+  ["Può ripetere, per favore?","Pouvez-vous répéter, s'il vous plaît ?"],
+  ["Parli più piano, per favore","Parlez plus lentement, s'il vous plaît"],
+  ["Dov'è …?","Où est … ?","Dov'è il bagno?"],
+  ["Vorrei …","Je voudrais …","Vorrei un caffè."],
+  ["Ho bisogno di …","J'ai besoin de …","Ho bisogno di aiuto."],
+  ["Mi può aiutare?","Pouvez-vous m'aider ?"],
+  ["C'è …","Il y a … (singulier)","C'è un problema."],
+  ["Ci sono …","Il y a … (pluriel)","Ci sono due camere."],
+  ["Mi piace …","J'aime … (singulier)","Mi piace la pizza."],
+  ["Mi piacciono …","J'aime … (pluriel)","Mi piacciono i gatti."],
+  ["Mi dispiace","Je suis désolé"],
+  ["Non importa","Ce n'est pas grave"],
+  ["Sì / No","Oui / Non"],
+  ["Certo","Bien sûr"]
+ ]},
+ {id:"pron",g:"b",name:"Pronoms",cards:[
+  ["io","je"],["tu","tu"],["lui","il"],["lei","elle"],
+  ["Lei","vous (politesse)","Lei è francese?"],
+  ["noi","nous"],["voi","vous (pluriel)"],["loro","ils / elles"],
+  ["mi","me","Mi chiamo Paolo."],["ti","te","Ti amo."],
+  ["ci","nous (objet)","Ci vediamo domani."],["vi","vous (objet)","Vi aspetto."],
+  ["lo / la","le / la (objet)","Lo vedo. La conosco."],
+  ["gli","lui (à lui)","Gli scrivo una lettera."],
+  ["mio / mia","mon / ma","Mio fratello, mia sorella."],
+  ["tuo / tua","ton / ta","Il tuo libro."],
+  ["suo / sua","son / sa (votre)","La sua macchina."],
+  ["nostro / vostro","notre / votre","La nostra casa."]
+ ]},
+ {id:"art",g:"b",name:"Articles et démonstratifs",cards:[
+  ["il","le (devant consonne)","il libro"],
+  ["lo","le (devant s+consonne, z, gn, ps)","lo studente, lo zaino"],
+  ["la","la","la casa"],
+  ["l'","le / la (devant voyelle)","l'amico, l'acqua"],
+  ["i","les (masc., après il)","i libri"],
+  ["gli","les (masc., après lo / l')","gli studenti, gli amici"],
+  ["le","les (féminin)","le case"],
+  ["un / uno","un","un libro, uno zaino"],
+  ["una / un'","une","una casa, un'amica"],
+  ["questo / questa","ce … -ci / celle-ci","Questo libro è bello."],
+  ["quello / quella","ce … -là / celle-là","Quella casa è grande."],
+  ["del / della","du / de la (partitif)","Vorrei del pane."]
+ ]},
+ {id:"essere",g:"b",name:"Être et avoir",cards:[
+  ["io sono","je suis"],["tu sei","tu es"],["lui / lei è","il / elle est"],
+  ["noi siamo","nous sommes"],["voi siete","vous êtes"],["loro sono","ils sont"],
+  ["io ho","j'ai"],["tu hai","tu as"],["lui / lei ha","il / elle a"],
+  ["noi abbiamo","nous avons"],["voi avete","vous avez"],["loro hanno","ils ont"],
+  ["Ho fame / Ho sete","J'ai faim / J'ai soif"],
+  ["Quanti anni hai?","Quel âge as-tu ?","Ho trent'anni."]
+ ]},
+ {id:"conj",g:"b",name:"Conjugaison au présent",cards:[
+  ["parlo, parli, parla","je parle, tu parles, il parle","Verbes en -are"],
+  ["parliamo, parlate, parlano","nous parlons, vous parlez, ils parlent","Verbes en -are"],
+  ["prendo, prendi, prende","je prends, tu prends, il prend","Verbes en -ere"],
+  ["prendiamo, prendete, prendono","nous prenons, vous prenez, ils prennent","Verbes en -ere"],
+  ["dormo, dormi, dorme","je dors, tu dors, il dort","Verbes en -ire"],
+  ["dormiamo, dormite, dormono","nous dormons, vous dormez, ils dorment","Verbes en -ire"],
+  ["finisco, finisci, finisce","je finis, tu finis, il finit","Verbes en -ire avec -isc-"],
+  ["vado, vai, va","je vais, tu vas, il va","andare (irrégulier)"],
+  ["faccio, fai, fa","je fais, tu fais, il fait","fare (irrégulier)"],
+  ["voglio, vuoi, vuole","je veux, tu veux, il veut","volere (irrégulier)"],
+  ["posso, puoi, può","je peux, tu peux, il peut","potere (irrégulier)"],
+  ["devo, devi, deve","je dois, tu dois, il doit","dovere (irrégulier)"]
+ ]},
+ {id:"passe",g:"b",name:"Le passé composé",cards:[
+  ["ho mangiato","j'ai mangé","Avere + participe"],
+  ["hai parlato","tu as parlé"],
+  ["ha fatto","il / elle a fait"],
+  ["abbiamo visto","nous avons vu"],
+  ["avete detto","vous avez dit"],
+  ["hanno preso","ils ont pris"],
+  ["sono andato / andata","je suis allé / allée","Essere + participe accordé"],
+  ["sei arrivato","tu es arrivé"],
+  ["è stato","il a été","Essere et stare : même participe"],
+  ["siamo usciti","nous sommes sortis"],
+  ["ieri ho lavorato","hier j'ai travaillé"]
+ ]},
+ {id:"quest",g:"b",name:"Mots interrogatifs",cards:[
+  ["Chi?","Qui ?","Chi è?"],
+  ["Che cosa? / Cosa?","Quoi ? Qu'est-ce que ?","Cosa fai?"],
+  ["Dove?","Où ?","Dove abiti?"],
+  ["Quando?","Quand ?","Quando parti?"],
+  ["Come?","Comment ?","Come ti chiami?"],
+  ["Perché?","Pourquoi ? / Parce que","Perché? Perché sì!"],
+  ["Quanto?","Combien ?","Quanto costa?"],
+  ["Quanti / Quante?","Combien de ? (pluriel)","Quanti anni hai?"],
+  ["Quale?","Lequel ? Quel ?","Quale preferisci?"],
+  ["Di dove sei?","D'où es-tu ?","Sono di Lione."],
+  ["Che ore sono?","Quelle heure est-il ?"]
+ ]},
+ {id:"prep",g:"b",name:"Prépositions",cards:[
+  ["di","de","Il libro di Marco."],
+  ["a","à","Vado a Roma."],
+  ["da","de / chez / depuis","Vengo da Parigi. Vado dal medico."],
+  ["in","en / dans","Vivo in Italia."],
+  ["con","avec","Vieni con me."],
+  ["su","sur","Il libro è sul tavolo."],
+  ["per","pour / pendant","Un regalo per te."],
+  ["tra / fra","entre / dans (temps)","Tra due giorni."],
+  ["senza","sans","Un caffè senza zucchero."],
+  ["dopo","après","Dopo cena."],
+  ["prima di","avant","Prima di partire."],
+  ["davanti a","devant","Davanti alla stazione."],
+  ["dietro","derrière","Dietro la casa."],
+  ["sopra / sotto","au-dessus / en dessous","Sotto il letto."],
+  ["accanto a","à côté de","Accanto alla banca."]
+ ]},
+ {id:"liai",g:"b",name:"Mots de liaison",cards:[
+  ["e","et","Pane e vino."],
+  ["o","ou","Tè o caffè?"],
+  ["ma","mais","È bello ma caro."],
+  ["però","pourtant / mais"],
+  ["anche","aussi","Anch'io!"],
+  ["se","si","Se vuoi, vengo."],
+  ["quindi","donc"],
+  ["allora","alors"],
+  ["poi","puis / ensuite"],
+  ["mentre","pendant que"],
+  ["invece","au contraire / plutôt"],
+  ["cioè","c'est-à-dire"],
+  ["come","comme","Come te."],
+  ["che","que / qui","Il libro che leggo."]
+ ]},
+ {id:"adv",g:"b",name:"Négation et adverbes",cards:[
+  ["non","ne … pas","Non parlo tedesco."],
+  ["mai","jamais","Non vado mai al cinema."],
+  ["niente / nulla","rien","Non ho niente."],
+  ["nessuno","personne","Non c'è nessuno."],
+  ["sempre","toujours"],["spesso","souvent"],["a volte","parfois"],
+  ["già","déjà"],["ancora","encore"],
+  ["adesso / ora","maintenant"],["subito","tout de suite"],
+  ["molto","beaucoup / très","Molto bene!"],
+  ["poco","peu"],["tanto","tant / beaucoup"],["troppo","trop"],
+  ["più / meno","plus / moins"],
+  ["bene / male","bien / mal"],
+  ["qui / qua","ici"],["lì / là","là"],
+  ["forse","peut-être"],["solo","seulement"],
+  ["insieme","ensemble"],["così","ainsi / comme ça"]
+ ]},
+
+ // ---------- VOCABULAIRE ----------
+ {id:"salut",g:"v",name:"Salutations",cards:[
+  ["Ciao","Salut / au revoir","Ciao, come stai?"],
+  ["Buongiorno","Bonjour","Buongiorno, signora!"],
+  ["Buonasera","Bonsoir","Buonasera a tutti."],
+  ["Buonanotte","Bonne nuit","Buonanotte, dormi bene."],
+  ["Arrivederci","Au revoir","Grazie e arrivederci!"],
+  ["Per favore","S'il vous plaît","Un caffè, per favore."],
+  ["Grazie","Merci","Grazie mille!"],
+  ["Prego","Je vous en prie","— Grazie! — Prego."],
+  ["Scusi","Excusez-moi","Scusi, dov'è la stazione?"],
+  ["Come stai?","Comment vas-tu ?","Ciao Marco, come stai?"],
+  ["Bene, grazie","Bien, merci","Sto bene, grazie."],
+  ["Piacere","Enchanté","Piacere, sono Luca."],
+  ["Mi chiamo…","Je m'appelle…","Mi chiamo Sofia."],
+  ["A presto","À bientôt","Ci vediamo, a presto!"],
+  ["Salve","Bonjour (neutre)"],
+  ["Come sta?","Comment allez-vous ?","Buongiorno, come sta?"],
+  ["Benvenuto","Bienvenue"],
+  ["Buona giornata","Bonne journée"],
+  ["Ci vediamo","On se voit / à plus","Ci vediamo stasera!"],
+  ["Signore / Signora","Monsieur / Madame"]
+ ]},
+ {id:"num",g:"v",name:"Nombres",cards:[
+  ["Uno","Un"],["Due","Deux"],["Tre","Trois"],["Quattro","Quatre"],["Cinque","Cinq"],
+  ["Sei","Six"],["Sette","Sept"],["Otto","Huit"],["Nove","Neuf"],["Dieci","Dix"],
+  ["Venti","Vingt"],["Cinquanta","Cinquante"],["Cento","Cent"],["Mille","Mille"],
+  ["Zero","Zéro"],["Undici","Onze"],["Dodici","Douze"],["Tredici","Treize"],
+  ["Quattordici","Quatorze"],["Quindici","Quinze"],["Sedici","Seize"],
+  ["Diciassette","Dix-sept"],["Diciotto","Dix-huit"],["Diciannove","Dix-neuf"],
+  ["Trenta","Trente"],["Quaranta","Quarante"],["Sessanta","Soixante"],
+  ["Settanta","Soixante-dix"],["Ottanta","Quatre-vingts"],["Novanta","Quatre-vingt-dix"],
+  ["Duemila","Deux mille"],["Un milione","Un million"],
+  ["Primo, secondo, terzo","Premier, deuxième, troisième"],
+  ["La metà","La moitié"]
+ ]},
+ {id:"tempo",g:"v",name:"Jours et heures",cards:[
+  ["Lunedì","Lundi"],["Martedì","Mardi"],["Mercoledì","Mercredi"],["Giovedì","Jeudi"],
+  ["Venerdì","Vendredi"],["Sabato","Samedi"],["Domenica","Dimanche"],
+  ["Oggi","Aujourd'hui","Oggi fa caldo."],
+  ["Domani","Demain","A domani!"],
+  ["Ieri","Hier","Ieri ha piovuto."],
+  ["La settimana","La semaine","La settimana prossima."],
+  ["Che ore sono?","Quelle heure est-il ?","Scusi, che ore sono?"],
+  ["Il giorno","Le jour"],["La mattina","Le matin"],["Il pomeriggio","L'après-midi"],
+  ["La sera","Le soir"],["La notte","La nuit"],
+  ["L'ora","L'heure","Sono le tre."],["Il minuto","La minute"],
+  ["Presto","Tôt / bientôt"],["Tardi","Tard","È tardi!"],
+  ["Il fine settimana","Le week-end"]
+ ]},
+ {id:"mesi",g:"v",name:"Mois et saisons",cards:[
+  ["Gennaio","Janvier"],["Febbraio","Février"],["Marzo","Mars"],["Aprile","Avril"],
+  ["Maggio","Mai"],["Giugno","Juin"],["Luglio","Juillet"],["Agosto","Août"],
+  ["Settembre","Septembre"],["Ottobre","Octobre"],["Novembre","Novembre"],["Dicembre","Décembre"],
+  ["Il mese","Le mois"],["L'anno","L'année"],
+  ["La primavera","Le printemps"],["L'estate","L'été"],
+  ["L'autunno","L'automne"],["L'inverno","L'hiver"]
+ ]},
+ {id:"colori",g:"v",name:"Couleurs",cards:[
+  ["Rosso","Rouge"],["Blu","Bleu"],["Verde","Vert"],["Giallo","Jaune"],
+  ["Bianco","Blanc"],["Nero","Noir"],["Grigio","Gris"],["Marrone","Marron"],
+  ["Arancione","Orange"],["Rosa","Rose"],["Viola","Violet"],
+  ["Azzurro","Bleu clair"],["Chiaro / scuro","Clair / foncé"]
+ ]},
+ {id:"fam",g:"v",name:"Famille et personnes",cards:[
+  ["La madre","La mère","Mia madre si chiama Anna."],
+  ["Il padre","Le père","Mio padre lavora a Roma."],
+  ["Il fratello","Le frère","Ho un fratello."],
+  ["La sorella","La sœur","Mia sorella è più giovane."],
+  ["Il figlio","Le fils","Il figlio ha dieci anni."],
+  ["La figlia","La fille","La figlia studia a Milano."],
+  ["Il nonno","Le grand-père","Il nonno racconta storie."],
+  ["La nonna","La grand-mère","La nonna cucina benissimo."],
+  ["Il marito","Le mari","Suo marito è francese."],
+  ["La moglie","L'épouse","Mia moglie è italiana."],
+  ["Lo zio","L'oncle","Lo zio abita a Napoli."],
+  ["Il cugino","Le cousin","Mio cugino gioca a calcio."],
+  ["I genitori","Les parents"],["La famiglia","La famille"],
+  ["L'uomo","L'homme","Gli uomini (pluriel)"],["La donna","La femme"],
+  ["Il bambino","L'enfant"],["Il ragazzo","Le garçon / le jeune"],["La ragazza","La fille / la jeune"],
+  ["L'amico / l'amica","L'ami / l'amie"],["La gente","Les gens"],
+  ["Il fidanzato","Le petit ami / fiancé"],["Il nipote","Le neveu / petit-fils"]
+ ]},
+ {id:"cibo",g:"v",name:"Nourriture",cards:[
+  ["Il pane","Le pain","Il pane è fresco."],
+  ["L'acqua","L'eau","Una bottiglia d'acqua, per favore."],
+  ["Il vino","Le vin","Un bicchiere di vino rosso."],
+  ["Il formaggio","Le fromage","Mi piace il formaggio."],
+  ["La carne","La viande","Non mangio la carne."],
+  ["Il pesce","Le poisson","Il pesce è buonissimo."],
+  ["La frutta","Les fruits","Mangio la frutta ogni giorno."],
+  ["Le verdure","Les légumes","Le verdure sono fresche."],
+  ["Il pomodoro","La tomate","Un'insalata di pomodori."],
+  ["La mela","La pomme","Una mela verde."],
+  ["Il conto","L'addition","Il conto, per favore."],
+  ["La colazione","Le petit-déjeuner","Facciamo colazione al bar."],
+  ["Il pranzo","Le déjeuner","Il pranzo è all'una."],
+  ["La cena","Le dîner","Ceniamo alle otto."],
+  ["Il latte","Le lait"],["Il caffè","Le café"],["Il tè","Le thé"],["La birra","La bière"],
+  ["Lo zucchero","Le sucre"],["Il sale","Le sel"],["L'olio","L'huile"],["Il burro","Le beurre"],
+  ["L'uovo","L'œuf","Le uova (pluriel)"],["Il riso","Le riz"],["Il pollo","Le poulet"],
+  ["La patata","La pomme de terre"],["La cipolla","L'oignon"],["Il gelato","La glace"],
+  ["Il dolce","Le dessert"]
+ ]},
+ {id:"resto",g:"v",name:"Au restaurant",cards:[
+  ["Il ristorante","Le restaurant"],["Il cameriere","Le serveur"],
+  ["Il menù","Le menu"],["Il tavolo per due","La table pour deux","Un tavolo per due, per favore."],
+  ["Il piatto","L'assiette / le plat"],["Il bicchiere","Le verre"],["La bottiglia","La bouteille"],
+  ["La forchetta","La fourchette"],["Il coltello","Le couteau"],["Il cucchiaio","La cuillère"],
+  ["Il tovagliolo","La serviette"],
+  ["Che cosa mi consiglia?","Que me conseillez-vous ?"],
+  ["Sono allergico a …","Je suis allergique à …"],
+  ["Buono / buonissimo","Bon / délicieux"],
+  ["La mancia","Le pourboire"]
+ ]},
+ {id:"casa",g:"v",name:"Maison",cards:[
+  ["La casa","La maison","Torno a casa."],
+  ["La cucina","La cuisine","Sono in cucina."],
+  ["Il bagno","La salle de bain","Dov'è il bagno?"],
+  ["La camera da letto","La chambre","La camera da letto è grande."],
+  ["La finestra","La fenêtre","Apri la finestra."],
+  ["La porta","La porte","Chiudi la porta, per favore."],
+  ["Il tavolo","La table","Il libro è sul tavolo."],
+  ["La sedia","La chaise","Prendi una sedia."],
+  ["Il letto","Le lit","Vado a letto."],
+  ["La chiave","La clé","Ho perso la chiave."],
+  ["L'appartamento","L'appartement"],["Il soggiorno","Le salon"],
+  ["Il divano","Le canapé"],["La doccia","La douche"],["Lo specchio","Le miroir"],
+  ["Il frigorifero","Le réfrigérateur"],["Le scale","L'escalier"],["Il giardino","Le jardin"],
+  ["La luce","La lumière"]
+ ]},
+ {id:"verbi",g:"v",name:"Verbes essentiels",cards:[
+  ["Essere","Être","Io sono stanco."],
+  ["Avere","Avoir","Ho fame."],
+  ["Fare","Faire","Che cosa fai?"],
+  ["Andare","Aller","Vado al mare."],
+  ["Venire","Venir","Vieni con me?"],
+  ["Volere","Vouloir","Voglio un gelato."],
+  ["Potere","Pouvoir","Posso entrare?"],
+  ["Dovere","Devoir","Devo partire."],
+  ["Parlare","Parler","Parli italiano?"],
+  ["Mangiare","Manger","Mangiamo insieme."],
+  ["Bere","Boire","Bevo un caffè."],
+  ["Capire","Comprendre","Non capisco."],
+  ["Sapere","Savoir","Non lo so."],
+  ["Dormire","Dormir","Dormo otto ore."],
+  ["Dire","Dire","Che cosa dici?"],
+  ["Vedere","Voir","Ci vediamo!"],
+  ["Dare","Donner","Mi dai il sale?"],
+  ["Stare","Être / rester","Come stai?"],
+  ["Prendere","Prendre","Prendo il treno."],
+  ["Mettere","Mettre"],
+  ["Sentire","Entendre / sentir","Non ti sento."],
+  ["Pensare","Penser","Penso di sì."],
+  ["Conoscere","Connaître","Conosci Roma?"],
+  ["Piacere","Plaire","Ti piace?"]
+ ]},
+ {id:"verbi2",g:"v",name:"Verbes du quotidien",cards:[
+  ["Lavorare","Travailler"],["Abitare","Habiter","Abito a Parigi."],["Vivere","Vivre"],
+  ["Aspettare","Attendre","Ti aspetto qui."],["Cercare","Chercher"],["Trovare","Trouver"],
+  ["Comprare","Acheter"],["Pagare","Payer"],["Uscire","Sortir","Esco stasera."],
+  ["Entrare","Entrer"],["Tornare","Revenir / rentrer"],["Arrivare","Arriver"],
+  ["Partire","Partir"],["Cominciare","Commencer"],["Finire","Finir"],
+  ["Aprire","Ouvrir"],["Chiudere","Fermer"],["Lavarsi","Se laver"],
+  ["Svegliarsi","Se réveiller","Mi sveglio alle sette."],["Alzarsi","Se lever"],
+  ["Cucinare","Cuisiner"],["Camminare","Marcher"],["Guidare","Conduire"],
+  ["Chiamare","Appeler"],["Lasciare","Laisser / quitter"]
+ ]},
+ {id:"verbi3",g:"v",name:"Verbes pour communiquer et apprendre",cards:[
+  ["Chiedere","Demander"],["Rispondere","Répondre"],["Spiegare","Expliquer"],
+  ["Scrivere","Écrire"],["Leggere","Lire"],["Ascoltare","Écouter"],
+  ["Guardare","Regarder"],["Imparare","Apprendre","Imparo l'italiano."],
+  ["Studiare","Étudier"],["Insegnare","Enseigner"],["Ricordare","Se souvenir"],
+  ["Dimenticare","Oublier"],["Credere","Croire"],["Sperare","Espérer"],
+  ["Decidere","Décider"],["Aiutare","Aider"],["Usare","Utiliser"],
+  ["Portare","Porter / apporter"],["Perdere","Perdre"],["Cambiare","Changer"],
+  ["Giocare","Jouer"],["Amare","Aimer"],["Preferire","Préférer"],
+  ["Viaggiare","Voyager"],["Prenotare","Réserver"]
+ ]},
+ {id:"adj",g:"v",name:"Adjectifs courants",cards:[
+  ["Grande","Grand"],["Piccolo","Petit"],["Buono","Bon"],["Cattivo","Mauvais / méchant"],
+  ["Bello","Beau"],["Brutto","Laid"],["Nuovo","Nouveau"],["Vecchio","Vieux"],
+  ["Giovane","Jeune"],["Alto","Grand / haut"],["Basso","Petit / bas"],
+  ["Lungo","Long"],["Corto","Court"],["Caldo","Chaud"],["Freddo","Froid"],
+  ["Facile","Facile"],["Difficile","Difficile"],["Caro","Cher"],["Economico","Bon marché"],
+  ["Pieno","Plein"],["Vuoto","Vide"],["Felice","Heureux"],["Triste","Triste"],
+  ["Stanco","Fatigué"],["Contento","Content"],["Veloce","Rapide"],["Lento","Lent"],
+  ["Aperto","Ouvert"],["Chiuso","Fermé"],["Vero","Vrai"],["Importante","Important"],
+  ["Ultimo","Dernier"],["Stesso","Même"],["Diverso","Différent"],["Libero","Libre"],
+  ["Occupato","Occupé"],["Pronto","Prêt / allô (au téléphone)"]
+ ]},
+ {id:"freq",g:"v",name:"Noms très fréquents",cards:[
+  ["La cosa","La chose"],["Il tempo","Le temps"],["La vita","La vie"],
+  ["La volta","La fois","Una volta, due volte."],["La parte","La partie"],
+  ["Il modo","La manière"],["La persona","La personne"],["Il nome","Le nom / prénom"],
+  ["La parola","Le mot"],["La domanda","La question"],["La risposta","La réponse"],
+  ["Il problema","Le problème"],["L'idea","L'idée"],["La storia","L'histoire"],
+  ["Il posto","La place / l'endroit"],["Il numero","Le numéro / nombre"],
+  ["L'esempio","L'exemple"],["La lingua","La langue"],["Il paese","Le pays / village"],
+  ["Il mondo","Le monde"],["La fine","La fin"],["Il lato","Le côté"]
+ ]},
+ {id:"viaggio",g:"v",name:"Voyage",cards:[
+  ["La stazione","La gare","Dov'è la stazione?"],
+  ["Il treno","Le train","Il treno parte alle nove."],
+  ["Il biglietto","Le billet","Un biglietto per Firenze."],
+  ["L'aeroporto","L'aéroport","Andiamo all'aeroporto."],
+  ["L'albergo","L'hôtel","L'albergo è vicino."],
+  ["La camera","La chambre","Una camera doppia, per favore."],
+  ["La valigia","La valise","La mia valigia è pesante."],
+  ["A destra","À droite","Gira a destra."],
+  ["A sinistra","À gauche","La banca è a sinistra."],
+  ["Dritto","Tout droit","Vai sempre dritto."],
+  ["Vicino","Près","È vicino al centro."],
+  ["Lontano","Loin","Il museo è lontano?"],
+  ["Quanto costa?","Combien ça coûte ?","Quanto costa il biglietto?"],
+  ["Il passaporto","Le passeport"],["L'aereo","L'avion"],["Il volo","Le vol"],
+  ["Il binario","Le quai / la voie","Il treno parte dal binario tre."],
+  ["La partenza / l'arrivo","Le départ / l'arrivée"],
+  ["Andata e ritorno","Aller-retour"],["La prenotazione","La réservation"],
+  ["La vacanza","Les vacances"]
+ ]},
+ {id:"citta",g:"v",name:"Ville et transports",cards:[
+  ["La città","La ville"],["La strada / la via","La rue"],["La piazza","La place"],
+  ["Il centro","Le centre"],["La macchina","La voiture"],["L'autobus","Le bus"],
+  ["La metropolitana","Le métro"],["La fermata","L'arrêt"],["Il taxi","Le taxi"],
+  ["La bicicletta","Le vélo"],["Il ponte","Le pont"],["La chiesa","L'église"],
+  ["Il museo","Le musée"],["La banca","La banque"],["La posta","La poste"],
+  ["Il parcheggio","Le parking"],["L'incrocio","Le carrefour"],["La mappa","Le plan / la carte"]
+ ]},
+ {id:"shop",g:"v",name:"Courses et argent",cards:[
+  ["Il negozio","Le magasin"],["Il mercato","Le marché"],["Il supermercato","Le supermarché"],
+  ["I soldi","L'argent"],["L'euro","L'euro"],["Il prezzo","Le prix"],["Lo sconto","La réduction"],
+  ["La carta di credito","La carte bancaire"],["I contanti","Les espèces"],
+  ["Lo scontrino","Le ticket de caisse"],["La taglia","La taille (vêtement)"],
+  ["Posso pagare con la carta?","Je peux payer par carte ?"],
+  ["Lo prendo","Je le prends"],["Solo guardo","Je regarde seulement"],
+  ["La farmacia","La pharmacie"],["Il panificio","La boulangerie"]
+ ]},
+ {id:"vest",g:"v",name:"Vêtements",cards:[
+  ["La camicia","La chemise"],["La maglietta","Le t-shirt"],["Il maglione","Le pull"],
+  ["I pantaloni","Le pantalon"],["La gonna","La jupe"],["Il vestito","La robe / le costume"],
+  ["La giacca","La veste"],["Il cappotto","Le manteau"],["Le scarpe","Les chaussures"],
+  ["Le calze","Les chaussettes"],["Il cappello","Le chapeau"],["La borsa","Le sac"],
+  ["Gli occhiali","Les lunettes"],["L'ombrello","Le parapluie"],["Mettersi","Mettre (un vêtement)"]
+ ]},
+ {id:"corpo",g:"v",name:"Corps et santé",cards:[
+  ["La testa","La tête"],["Gli occhi","Les yeux"],["Il naso","Le nez"],["La bocca","La bouche"],
+  ["L'orecchio","L'oreille"],["Il dente","La dent"],["I capelli","Les cheveux"],
+  ["La mano","La main","Le mani (pluriel)"],["Il braccio","Le bras"],["La gamba","La jambe"],
+  ["Il piede","Le pied"],["La schiena","Le dos"],["Il cuore","Le cœur"],
+  ["Lo stomaco","L'estomac"],["Il medico","Le médecin"],["L'ospedale","L'hôpital"],
+  ["Ho mal di testa","J'ai mal à la tête"],["Mi fa male …","J'ai mal à …","Mi fa male la gamba."],
+  ["Sto male","Je me sens mal"],["La medicina","Le médicament"],["Aiuto!","À l'aide !"]
+ ]},
+ {id:"meteo",g:"v",name:"Météo",cards:[
+  ["Che tempo fa?","Quel temps fait-il ?"],["Fa bel tempo","Il fait beau"],
+  ["Fa brutto tempo","Il fait mauvais"],["Fa caldo","Il fait chaud"],["Fa freddo","Il fait froid"],
+  ["Il sole","Le soleil"],["La pioggia","La pluie"],["Piove","Il pleut"],
+  ["La neve","La neige"],["Nevica","Il neige"],["Il vento","Le vent"],
+  ["La nuvola","Le nuage"],["Il temporale","L'orage"],["La temperatura","La température"]
+ ]},
+ {id:"lavoro",g:"v",name:"Travail et école",cards:[
+  ["Il lavoro","Le travail"],["L'ufficio","Le bureau"],["Il collega","Le collègue"],
+  ["Il capo","Le chef"],["La riunione","La réunion"],["Il telefono","Le téléphone"],
+  ["Il computer","L'ordinateur"],["La scuola","L'école"],["L'università","L'université"],
+  ["L'insegnante","L'enseignant"],["Lo studente","L'étudiant"],["La lezione","La leçon / le cours"],
+  ["Il libro","Le livre"],["La penna","Le stylo"],["Il quaderno","Le cahier"],
+  ["L'esame","L'examen"],["Che lavoro fai?","Quel est ton métier ?"]
+ ]},
+ {id:"loisir",g:"v",name:"Loisirs",cards:[
+  ["Il film","Le film"],["Il cinema","Le cinéma"],["Il teatro","Le théâtre"],
+  ["La musica","La musique"],["La canzone","La chanson"],["Lo sport","Le sport"],
+  ["Il calcio","Le football"],["La festa","La fête"],["Il viaggio","Le voyage"],
+  ["La passeggiata","La promenade"],["Il regalo","Le cadeau"],["La foto","La photo"],
+  ["Ballare","Danser"],["Cantare","Chanter"],["Nuotare","Nager"],["Il tempo libero","Le temps libre"]
+ ]},
+ {id:"natura",g:"v",name:"Nature et animaux",cards:[
+  ["Il mare","La mer"],["La spiaggia","La plage"],["La montagna","La montagne"],
+  ["Il lago","Le lac"],["Il fiume","Le fleuve / la rivière"],["Il bosco","Le bois"],
+  ["L'albero","L'arbre"],["Il fiore","La fleur"],["Il cielo","Le ciel"],
+  ["La luna","La lune"],["La stella","L'étoile"],["La terra","La terre"],
+  ["Il cane","Le chien"],["Il gatto","Le chat"],["L'uccello","L'oiseau"],
+  ["Il cavallo","Le cheval"],["Il pesce","Le poisson"],["La mucca","La vache"]
+ ]},
+ {id:"espr",g:"v",name:"Expressions utiles",cards:[
+  ["Non lo so","Je ne sais pas"],
+  ["Va bene","D'accord"],
+  ["Non c'è problema","Pas de problème"],
+  ["Che bello!","Que c'est beau !"],
+  ["Magari!","Si seulement !"],
+  ["Dai!","Allez !"],
+  ["Boh","Aucune idée"],
+  ["Può ripetere?","Pouvez-vous répéter ?"],
+  ["Parli più piano","Parlez plus lentement"],
+  ["In bocca al lupo","Bonne chance","— In bocca al lupo! — Crepi!"],
+  ["Buon appetito","Bon appétit"],
+  ["Che peccato!","Quel dommage !"],
+  ["Meno male!","Heureusement !"],
+  ["Figurati!","Pas de quoi ! / Penses-tu !"],
+  ["Che ne pensi?","Qu'en penses-tu ?"],
+  ["Hai ragione","Tu as raison"],
+  ["Sono d'accordo","Je suis d'accord"],
+  ["Ho capito","J'ai compris"],
+  ["Pazienza","Tant pis"],
+  ["Auguri!","Meilleurs vœux ! / Félicitations !"]
+ ]}
+];
+
+const $ = s => document.getElementById(s);
+
+// ---------- VERBES : terminaisons et exceptions ----------
+const PERS = ["io","tu","lui / lei","noi","voi","loro"];
+// Par temps : [radical, terminaisons]
+const REG = {
+ are:{v:"parlare",n:"1er groupe : -are",
+  pres:["parl","o i a iamo ate ano","je parle|tu parles|il / elle parle|nous parlons|vous parlez|ils parlent"],
+  impf:["parl","avo avi ava avamo avate avano","je parlais|tu parlais|il / elle parlait|nous parlions|vous parliez|ils parlaient"],
+  fut:["parl","erò erai erà eremo erete eranno","je parlerai|tu parleras|il / elle parlera|nous parlerons|vous parlerez|ils parleront"],
+  part:["parl","ato","parlé"]},
+ ere:{v:"credere",n:"2e groupe : -ere",
+  pres:["cred","o i e iamo ete ono","je crois|tu crois|il / elle croit|nous croyons|vous croyez|ils croient"],
+  impf:["cred","evo evi eva evamo evate evano","je croyais|tu croyais|il / elle croyait|nous croyions|vous croyiez|ils croyaient"],
+  fut:["cred","erò erai erà eremo erete eranno","je croirai|tu croiras|il / elle croira|nous croirons|vous croirez|ils croiront"],
+  part:["cred","uto","cru"]},
+ ire:{v:"dormire",n:"3e groupe : -ire",
+  pres:["dorm","o i e iamo ite ono","je dors|tu dors|il / elle dort|nous dormons|vous dormez|ils dorment"],
+  impf:["dorm","ivo ivi iva ivamo ivate ivano","je dormais|tu dormais|il / elle dormait|nous dormions|vous dormiez|ils dormaient"],
+  fut:["dorm","irò irai irà iremo irete iranno","je dormirai|tu dormiras|il / elle dormira|nous dormirons|vous dormirez|ils dormiront"],
+  part:["dorm","ito","dormi"]}
+};
+const ISC = ["fin","isco isci isce iamo ite iscono","je finis|tu finis|il / elle finit|nous finissons|vous finissez|ils finissent"];
+const TENSES = {pres:"Présent",impf:"Imparfait",fut:"Futur"};
+// Verbe, français, présent, participe, futur (io)
+const IRR = [
+ ["-are",[
+  ["andare","aller","vado vai va andiamo andate vanno","andato","andrò"],
+  ["fare","faire","faccio fai fa facciamo fate fanno","fatto","farò"],
+  ["stare","rester / se sentir","sto stai sta stiamo state stanno","stato","starò"],
+  ["dare","donner","do dai dà diamo date danno","dato","darò"]]],
+ ["-ere",[
+  ["essere","être","sono sei è siamo siete sono","stato","sarò"],
+  ["avere","avoir","ho hai ha abbiamo avete hanno","avuto","avrò"],
+  ["potere","pouvoir","posso puoi può possiamo potete possono","potuto","potrò"],
+  ["volere","vouloir","voglio vuoi vuole vogliamo volete vogliono","voluto","vorrò"],
+  ["dovere","devoir","devo devi deve dobbiamo dovete devono","dovuto","dovrò"],
+  ["sapere","savoir","so sai sa sappiamo sapete sanno","saputo","saprò"],
+  ["bere","boire","bevo bevi beve beviamo bevete bevono","bevuto","berrò"],
+  ["tenere","tenir","tengo tieni tiene teniamo tenete tengono","tenuto","terrò"],
+  ["rimanere","rester","rimango rimani rimane rimaniamo rimanete rimangono","rimasto","rimarrò"],
+  ["scegliere","choisir","scelgo scegli sceglie scegliamo scegliete scelgono","scelto","sceglierò"],
+  ["piacere","plaire","piaccio piaci piace piacciamo piacete piacciono","piaciuto","piacerò"]]],
+ ["-ire",[
+  ["dire","dire","dico dici dice diciamo dite dicono","detto","dirò"],
+  ["venire","venir","vengo vieni viene veniamo venite vengono","venuto","verrò"],
+  ["uscire","sortir","esco esci esce usciamo uscite escono","uscito","uscirò"],
+  ["salire","monter","salgo sali sale saliamo salite salgono","salito","salirò"]]]
+];
+const PARTS = [
+ ["prendere","preso","pris"],["mettere","messo","mis"],["leggere","letto","lu"],["scrivere","scritto","écrit"],
+ ["vedere","visto","vu"],["chiudere","chiuso","fermé"],["chiedere","chiesto","demandé"],["rispondere","risposto","répondu"],
+ ["perdere","perso","perdu"],["decidere","deciso","décidé"],["correre","corso","couru"],["vivere","vissuto","vécu"],
+ ["nascere","nato","né"],["rompere","rotto","cassé"],["vincere","vinto","gagné"],["aprire","aperto","ouvert"],["offrire","offerto","offert"]
+];
+{
+ const cards = (key,[stem,ends,fr],tense) => ends.split(" ").map((e,i)=>
+   [`${PERS[i]} ${stem}${e}`, fr.split("|")[i]+(tense==="impf"&&i<2?` (${PERS[i]})`:""), `-${key}, ${TENSES[tense].toLowerCase()} : terminaison -${e}`]);
+ const extra = [];
+ const names = {are:"1er groupe : verbes en -are",ere:"2e groupe : verbes en -ere",ire:"3e groupe : verbes en -ire"};
+ for(const k in REG){
+  const g = REG[k];
+  const list = Object.keys(TENSES).flatMap(t=>cards(k,g[t],t));
+  list.push([g.part[0]+g.part[1], g.part[2]+" (participe passé)", `-${k}, participe passé : terminaison -${g.part[1]}`]);
+  if(k==="ire") ISC[1].split(" ").forEach((e,i)=>list.push([`${PERS[i]} ${ISC[0]}${e}`, ISC[2].split("|")[i], `finire, modèle en -isc- : terminaison -${e}`]));
+  extra.push({id:"g-"+k,g:"c",name:names[k],cards:list});
+ }
+ extra.push({id:"irr-pres",g:"c",name:"Exceptions : présent",cards:IRR.flatMap(([end,vs])=>vs.flatMap(([v,fr,f])=>{
+  const a=f.split(" ");
+  return [[a.slice(0,3).join(", "),`${fr} : je, tu, il`,`${v} (irrégulier en ${end})`],[a.slice(3).join(", "),`${fr} : nous, vous, ils`,`${v} (irrégulier en ${end})`]];
+ }))});
+ extra.push({id:"irr-part",g:"c",name:"Exceptions : participes passés",cards:
+  PARTS.map(([v,p,fr])=>[p,fr+" (participe passé)",`${v} → ${p}`]).concat([
+  ["fatto","fait (participe passé)","fare → fatto"],["detto","dit (participe passé)","dire → detto"],
+  ["stato","été (participe passé)","essere et stare → stato"],["rimasto","resté (participe passé)","rimanere → rimasto"],
+  ["scelto","choisi (participe passé)","scegliere → scelto"],["venuto","venu (participe passé)","venire → venuto"],
+  ["bevuto","bu (participe passé)","bere → bevuto"]])});
+ extra.push({id:"irr-fut",g:"c",name:"Exceptions : imparfait et futur",cards:[
+  ["ero, eri, era","être à l'imparfait : je, tu, il","essere"],
+  ["eravamo, eravate, erano","être à l'imparfait : nous, vous, ils","essere"],
+  ["facevo","je faisais","fare → face-"],["dicevo","je disais","dire → dice-"],["bevevo","je buvais","bere → beve-"]]
+  .concat([["essere","je serai"],["avere","j'aurai"],["andare","j'irai"],["fare","je ferai"],["stare","je resterai (stare)"],["dare","je donnerai"],
+   ["potere","je pourrai"],["volere","je voudrai"],["dovere","je devrai"],["sapere","je saurai"],["bere","je boirai"],
+   ["tenere","je tiendrai"],["rimanere","je resterai (rimanere)"],["venire","je viendrai"]]
+   .map(([v,fr])=>[IRR.flatMap(x=>x[1]).find(x=>x[0]===v)[4],fr,`${v}, futur`]))});
+ extra.push({id:"irr-orth",g:"c",name:"Exceptions : orthographe",cards:[
+  ["tu cerchi","tu cherches","-care : on ajoute h devant i et e"],["noi cerchiamo","nous cherchons","-care : on ajoute h devant i et e"],
+  ["io cercherò","je chercherai","-care : on ajoute h devant i et e"],["tu paghi","tu paies","-gare : on ajoute h devant i et e"],
+  ["noi paghiamo","nous payons","-gare : on ajoute h devant i et e"],["io pagherò","je paierai","-gare : on ajoute h devant i et e"],
+  ["tu mangi","tu manges","-giare : un seul i"],["noi mangiamo","nous mangeons","-giare : un seul i"],
+  ["io mangerò","je mangerai","-giare : le i tombe devant e"],["tu cominci","tu commences","-ciare : un seul i"],
+  ["io comincerò","je commencerai","-ciare : le i tombe devant e"]]});
+ DATA.push(...extra);
+}
+
+function renderMemo(){
+ const split = ([stem,ends]) => ends.split(" ").map(e=>`<td>${stem}<b>${e}</b></td>`);
+ const tbl = (head,rows,cls="") => `<div class="tbl"><table class="${cls}"><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+ let h = "";
+ for(const t in TENSES){
+  const cols = Object.values(REG).map(g=>split(g[t])), head = ["","-are","-ere","-ire"];
+  if(t==="pres"){ cols.push(split(ISC)); head.push("-ire (-isc-)"); }
+  h += `<h3>${TENSES[t]}</h3>` + tbl(head, PERS.map((p,i)=>`<tr><th>${p}</th>${cols.map(c=>c[i]).join("")}</tr>`),"ends");
+ }
+ h += `<h3>Participe passé</h3>` + tbl(["-are","-ere","-ire"],[`<tr>${Object.values(REG).map(g=>split(g.part)[0]).join("")}</tr>`],"ends");
+ h += `<p>Verbes courants en -isc- : finire, capire, preferire, pulire (nettoyer), spedire (envoyer), costruire (construire).</p>`;
+ h += `<h2>Les exceptions</h2>`;
+ for(const [end,vs] of IRR)
+  h += `<h3>Irréguliers en ${end}</h3>` + tbl(["Verbe",...PERS,"Participe","Futur (io)"], vs.map(([v,fr,f,p,fu])=>
+   `<tr><th>${v}<small>${fr}</small></th>${f.split(" ").concat(p,fu).map(x=>`<td>${x}</td>`).join("")}</tr>`),"irr");
+ h += `<h3>Participes passés irréguliers</h3><ul class="parts">${PARTS.map(([v,p,fr])=>`<li>${v} → <b>${p}</b> <small>${fr}</small></li>`).join("")}</ul>`;
+ h += `<h3>Imparfait irrégulier</h3><p>essere : <b>ero, eri, era, eravamo, eravate, erano</b>. Pour fare, dire et bere, seul le radical change : <b>facevo, dicevo, bevevo</b>.</p>`;
+ h += `<h3>Orthographe</h3><p>-care et -gare prennent un h devant i et e : <b>cerchi, paghi, cercherò, pagherò</b>.<br>-ciare et -giare gardent un seul i, qui tombe devant e : <b>cominci, mangi, comincerò, mangerò</b>.</p>`;
+ $("memoIn").innerHTML = h;
+}
+
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KEY = "flash-it-v1";
+let store = {known:{}, theme:"salut", dir:"it"};
+try{ Object.assign(store, JSON.parse(localStorage.getItem(KEY)||"{}")); }catch(e){}
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} };
+const cid = (t,i) => t+":"+i;
+
+let theme = DATA.find(t=>t.id===store.theme) || DATA[0];
+let queue = [], total = 0, right = 0, flipped = false;
+let log = new Map(), t0 = 0;
+
+const shuffle = a => { for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+
+function knownIn(t){ return t.cards.filter((c,i)=>store.known[cid(t.id,i)]).length; }
+
+const GROUPS = {b:"Les bases pour parler", c:"Verbes : terminaisons et exceptions", v:"Vocabulaire par thème"};
+function renderThemes(){
+  const btn = t => { const k = knownIn(t), n = t.cards.length;
+    return `<button data-t="${t.id}" aria-pressed="${t===theme}"><b>${esc(t.name)}</b><small>${k} / ${n} sus</small><span class="bar"><i style="width:${k/n*100}%"></i></span></button>`; };
+  $("themes").innerHTML = Object.entries(GROUPS).map(([g,label])=>
+    `<h2>${label}</h2><div class="grid">${DATA.filter(t=>t.g===g).map(btn).join("")}</div>`).join("");
+  $("curG").textContent = GROUPS[theme.g];
+  $("curT").textContent = `${theme.name} · ${knownIn(theme)} / ${theme.cards.length} sus`;
+  let K=0,N=0; DATA.forEach(t=>{K+=knownIn(t);N+=t.cards.length;});
+  $("total").innerHTML = `<b>${K}</b> cartes sues sur ${N}`;
+}
+
+function start(only){
+  // Unknown cards first, then known ones, each shuffled
+  const idx = Array.isArray(only) ? only.slice() : theme.cards.map((c,i)=>i);
+  const unk = shuffle(idx.filter(i=>!store.known[cid(theme.id,i)]));
+  const kn = shuffle(idx.filter(i=>store.known[cid(theme.id,i)]));
+  queue = unk.concat(kn); total = queue.length; right = 0;
+  log = new Map(); t0 = Date.now();
+  $("play").hidden = false; $("done").hidden = true;
+  show();
+}
+
+function show(){
+  if(!queue.length) return finish();
+  const c = theme.cards[queue[0]];
+  const it = store.dir==="it";
+  $("card").classList.remove("flip"); flipped = false;
+  $("l1").textContent = it ? "Italien" : "Français";
+  $("l2").textContent = it ? "Français" : "Italien";
+  $("w1").textContent = it ? c[0] : c[1];
+  $("w2").textContent = it ? c[1] : c[0];
+  $("ex").innerHTML = c[2] ? `<em>${esc(c[2])}</em>` : "";
+  $("no").disabled = $("yes").disabled = true;
+  const doneN = total - queue.length;
+  $("count").textContent = `${theme.name} · carte ${Math.min(doneN+1,total)} sur ${total}`;
+  $("bar").style.width = (doneN/total*100)+"%";
+}
+
+function flip(){
+  if($("play").hidden) return;
+  flipped = !flipped;
+  $("card").classList.toggle("flip", flipped);
+  if(flipped){ $("no").disabled = $("yes").disabled = false; }
+}
+
+function answer(ok){
+  if(!flipped || !queue.length) return;
+  const i = queue.shift();
+  const k = cid(theme.id,i);
+  const e = log.get(i) || {miss:0, ok:false};
+  if(ok) e.ok = true; else e.miss++;
+  log.set(i, e);
+  if(ok){ store.known[k] = 1; right++; }
+  else { delete store.known[k]; queue.splice(Math.min(3,queue.length),0,i); total++; }
+  save(); renderThemes(); show();
+}
+
+function finish(){
+  $("play").hidden = true; $("done").hidden = false;
+  $("bar").style.width = "100%";
+  $("count").textContent = theme.name + " · session terminée";
+  const rows = [...log.entries()].map(([i,e])=>({i, c:theme.cards[i], ...e}));
+  const seen = rows.length;
+  const first = rows.filter(r=>r.ok && !r.miss).length;
+  const later = rows.filter(r=>r.ok && r.miss).length;
+  const open = rows.filter(r=>!r.ok).length;
+  const missed = rows.filter(r=>r.miss || !r.ok);
+  const sec = Math.round((Date.now()-t0)/1000);
+  const dur = sec < 60 ? sec+" s" : Math.floor(sec/60)+" min "+String(sec%60).padStart(2,"0");
+  const pct = seen ? Math.round(first/seen*100) : 0;
+  $("dTitle").textContent = !seen ? "Aucune carte vue" : pct===100 ? "Perfetto ! Sans faute" : pct>=70 ? "Molto bene !" : "Continua così !";
+  $("dSub").textContent = `${theme.name} · ${pct} % du premier coup · thème maîtrisé à ${knownIn(theme)} / ${theme.cards.length}`;
+  const st = [["Cartes vues",seen,""],["Du premier coup",first,"good"],["Sues après erreur",later,""],["Pas encore sues",open,"bad"],["Durée",dur,""]];
+  $("dStats").innerHTML = st.map(([l,v,c])=>`<div class="${c}"><b>${v}</b><span>${l}</span></div>`).join("");
+  const w = n => seen ? n/seen*100 : 0;
+  $("dSplit").innerHTML = `<i style="width:${w(first)}%;background:var(--ok)"></i><i style="width:${w(later)}%;background:var(--mute)"></i><i style="width:${w(open)}%;background:var(--acc)"></i>`;
+  rows.sort((a,b)=>(a.ok-b.ok)||(b.miss-a.miss)||a.c[0].localeCompare(b.c[0],"it"));
+  $("dRows").innerHTML = rows.map(r=>{
+    const tag = !r.ok ? `<span class="tag no">Pas encore su</span>` : r.miss ? `<span class="tag ko">Su après ${r.miss+1} essais</span>` : `<span class="tag ok">Du premier coup</span>`;
+    return `<tr><td class="it" data-l="Italien">${esc(r.c[0])}</td><td data-l="Français">${esc(r.c[1])}</td><td data-l="Résultat">${tag}</td><td class="n" data-l="Ratés">${r.miss}</td></tr>`;
+  }).join("") || `<tr><td colspan="4">Aucune carte vue dans cette session.</td></tr>`;
+  $("retry").hidden = !missed.length;
+  $("retry").textContent = `Retravailler les ${missed.length} mot${missed.length>1?"s":""} raté${missed.length>1?"s":""}`;
+  retryList = missed.map(r=>r.i);
+}
+let retryList = [];
+
+let voice = null;
+function pickVoice(){ try{ voice = speechSynthesis.getVoices().find(v=>/^it/i.test(v.lang)) || null; }catch(e){} }
+if("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } else { $("say").hidden = true; }
+function speak(){
+  if(!queue.length) return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(theme.cards[queue[0]][0]);
+    u.lang = "it-IT"; if(voice) u.voice = voice; u.rate = .9;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+function setDir(d){
+  store.dir = d; save();
+  $("d-it").setAttribute("aria-pressed", d==="it");
+  $("d-fr").setAttribute("aria-pressed", d==="fr");
+  show();
+}
+
+$("themes").addEventListener("click", e=>{
+  const b = e.target.closest("button[data-t]"); if(!b) return;
+  theme = DATA.find(t=>t.id===b.dataset.t); store.theme = theme.id; save();
+  $("pick").open = false; renderThemes(); start();
+  $("card").focus({preventScroll:true});
+});
+$("card").addEventListener("click", flip);
+$("yes").addEventListener("click", ()=>answer(true));
+$("no").addEventListener("click", ()=>answer(false));
+$("say").addEventListener("click", speak);
+$("shuffle").addEventListener("click", ()=>{ shuffle(queue); show(); });
+$("reset").addEventListener("click", ()=>{
+  theme.cards.forEach((c,i)=>delete store.known[cid(theme.id,i)]);
+  save(); renderThemes(); start();
+});
+$("again").addEventListener("click", ()=>start());
+$("retry").addEventListener("click", ()=>start(retryList));
+$("stop").addEventListener("click", finish);
+$("other").addEventListener("click", ()=>{ $("pick").open = true; $("pick").scrollIntoView({behavior:"smooth",block:"start"}); });
+$("d-it").addEventListener("click", ()=>setDir("it"));
+$("d-fr").addEventListener("click", ()=>setDir("fr"));
+document.addEventListener("keydown", e=>{
+  if(e.target.closest("input,textarea,summary,#themes button")) return;
+  if(e.key===" "){ e.preventDefault(); flip(); }
+  else if(e.key==="ArrowRight") answer(true);
+  else if(e.key==="ArrowLeft") answer(false);
+  else if(e.key.toLowerCase()==="p") speak();
+});
+
+setDir(store.dir==="fr"?"fr":"it");
+renderMemo(); renderThemes(); start();
+}
+</script>
+<script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
